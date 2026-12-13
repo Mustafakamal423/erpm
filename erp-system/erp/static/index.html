@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ERP</title>
+<style>
+:root{--bg:#f5f7f6;--fg:#1b2420;--mu:#66736d;--ac:#0b6b4f;--card:#fff;--bd:#d9e0dd;--bad:#b3261e}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+header{background:var(--ac);color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header b{font-size:17px}header select,header button{font:inherit;padding:6px 8px;border-radius:6px;border:0}
+header .sp{flex:1}main{padding:14px;max-width:1100px;margin:auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin:10px 0;overflow-x:auto}
+h2{margin:4px 0 10px;font-size:18px}table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:start;white-space:nowrap}th{color:var(--mu);font-weight:600}
+td.n,th.n{text-align:end}button.b{background:var(--ac);color:#fff;border:0;border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer;margin:1px}
+button.b.g{background:#fff;color:var(--ac);border:1px solid var(--ac)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.kpi{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px}
+.kpi small{color:var(--mu)}.kpi div{font-size:20px;font-weight:700}
+dialog{border:1px solid var(--bd);border-radius:12px;max-width:560px;width:94%;padding:16px}
+label{display:block;margin:8px 0 2px;color:var(--mu);font-size:13px}input,select,textarea{width:100%;font:inherit;padding:7px;border:1px solid var(--bd);border-radius:6px;background:#fff}
+.row{display:flex;gap:6px}.row>*{flex:1}.err{color:var(--bad);margin:8px 0}.mu{color:var(--mu)}
+#login{max-width:340px;margin:60px auto}
+#printarea{display:none}.pd{font:13px/1.4 system-ui,sans-serif;color:#000}.pd h1{margin:0;font-size:20px}.pd h2{font-size:18px;margin:14px 0 6px;text-transform:uppercase}
+.pd table{width:100%;font-size:13px}.pd .meta td,.pd .tot td{border:0;white-space:normal}.pd .tot{width:50%;margin-inline-start:auto;margin-top:8px}
+.pd .sig{display:flex;justify-content:space-between;margin-top:48px}.pd .sig span{border-top:1px solid #000;padding-top:4px;width:40%;text-align:center}
+.pd .slip{page-break-after:always;margin-bottom:24px}.pd .note{font-size:11px;color:#444;margin-top:10px}
+@media print{body>*:not(#printarea){display:none!important}#printarea{display:block!important}body{background:#fff}}
+@media(max-width:640px){body{font-size:14px}main{padding:8px}header{padding:8px}header b{display:none}header select{max-width:46vw}
+ th,td{padding:8px 6px;font-size:13px}button.b{padding:10px 12px;min-height:40px}.kpis{grid-template-columns:1fr 1fr}
+ dialog{width:98%;padding:12px}.row{flex-wrap:wrap}.card{padding:8px}input,select{padding:10px;font-size:16px}}
+</style></head><body>
+<div id="app"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let ME=null,CACHE={},SET={};
+const AM={'Dashboard':'ዳሽቦርድ','Purchase orders':'የግዢ ትዕዛዞች','Supplier bills':'የአቅራቢ ሂሳቦች','Sales orders':'የሽያጭ ትዕዛዞች','Invoices':'የሽያጭ ደረሰኞች','Sales invoices':'የሽያጭ ደረሰኞች',
+'Returns':'ተመላሾች','Stock':'ክምችት','Stock valuation':'የክምችት ግምት','By warehouse':'በመጋዘን','Items':'እቃዎች','Customers':'ደንበኞች','Suppliers':'አቅራቢዎች','Warehouses':'መጋዘኖች',
+'Employees':'ሠራተኞች','Payroll':'የደመወዝ ክፍያ','Journals':'የሂሳብ መዝገቦች','Reports':'ሪፖርቶች','Users':'ተጠቃሚዎች','Settings':'ቅንብሮች','Audit log':'የኦዲት መዝገብ',
+'Sign in':'ግባ','ERP sign in':'ግባ','Sign out':'ውጣ','Username':'የተጠቃሚ ስም','Password':'የይለፍ ቃል','Loading…':'በመጫን ላይ…',
+'Name':'ስም','Date':'ቀን','Due':'የመክፈያ ቀን','Status':'ሁኔታ','Total':'ጠቅላላ','Paid':'የተከፈለ','VAT':'ተ.እ.ታ','VAT %':'ተ.እ.ታ %','Price':'ዋጋ','Qty':'ብዛት','Unit':'መለኪያ','Phone':'ስልክ','Email':'ኢሜይል','Address':'አድራሻ',
+'Customer':'ደንበኛ','Supplier':'አቅራቢ','Item':'እቃ','SKU':'ኮድ','Warehouse':'መጋዘን','Amount':'መጠን','Memo':'ማስታወሻ','Role':'ሚና','Active':'ንቁ','Time':'ጊዜ','User':'ተጠቃሚ','Action':'ተግባር','Account':'ሂሳብ','Code':'ኮድ','Debit':'ዴቢት','Credit':'ክሬዲት','No':'ቁጥር','Value':'ዋጋ','Avg cost':'አማካይ ዋጋ','On hand':'ያለ ብዛት',
+'Save':'አስቀምጥ','Cancel':'ሰርዝ','Close':'ዝጋ','Print':'አትም','+ New':'+ አዲስ','+ New item':'+ አዲስ እቃ','+ New PO':'+ አዲስ ትዕዛዝ','+ New order':'+ አዲስ ትዕዛዝ','+ New user':'+ አዲስ ተጠቃሚ','+ line':'+ መስመር','New employee':'አዲስ ሠራተኛ','+ New employee':'+ አዲስ ሠራተኛ',
+'Submit':'አስገባ','Approve':'አጽድቅ','Receive':'ተቀበል','Bill':'ሂሳብ ቁረጥ','Pay':'ክፈል','Confirm':'አረጋግጥ','Deliver':'አድርስ','Invoice':'ደረሰኝ ቁረጥ','Return':'መልስ','Void':'ሰርዝ','Receive payment':'ክፍያ ተቀበል','Reverse':'ቀልብስ','Edit':'አስተካክል','Payslips':'የደመወዝ ወረቀቶች','Run payroll':'ደመወዝ አስላ','Pay salaries':'ደመወዝ ክፈል',
+'Revenue this month':'የዚህ ወር ገቢ','Receivables':'ከደንበኞች የሚሰበሰብ','Payables':'ለአቅራቢዎች የሚከፈል','Stock value':'የክምችት ዋጋ','Cash and bank':'ጥሬ ገንዘብና ባንክ','POs awaiting approval':'ማጽደቅ የሚጠባበቁ ትዕዛዞች','Low stock':'ዝቅተኛ ክምችት','(ETB)':'(ብር)',
+'Trial balance':'የሙከራ ሚዛን','Income statement (all time)':'የገቢና ወጪ መግለጫ','Receivables aging':'የሚሰበሰብ ሂሳብ እድሜ','Payables aging':'የሚከፈል ሂሳብ እድሜ','VAT (all time)':'ተጨማሪ እሴት ታክስ',
+'Basic salary':'መሠረታዊ ደመወዝ','Gross':'ጠቅላላ ደመወዝ','PAYE':'የስራ ግብር','Net pay':'የተጣራ ደመወዝ','Employee':'ሠራተኛ','Month':'ወር','Position':'የስራ ድርሻ','Credit limit':'የብድር ገደብ'};
+const AR={"Dashboard": "لوحة التحكم", "Purchase orders": "أوامر الشراء", "Supplier bills": "فواتير الموردين", "Sales orders": "أوامر البيع", "Invoices": "فواتير المبيعات", "Sales invoices": "فواتير المبيعات", "Returns": "المرتجعات", "Stock": "المخزون", "Stock valuation": "تقييم المخزون", "By warehouse": "حسب المستودع", "Items": "الأصناف", "Customers": "العملاء", "Suppliers": "الموردون", "Warehouses": "المستودعات", "Employees": "الموظفون", "Payroll": "الرواتب", "Journals": "القيود اليومية", "Reports": "التقارير", "Users": "المستخدمون", "Settings": "الإعدادات", "Audit log": "سجل التدقيق", "Sign in": "تسجيل الدخول", "ERP sign in": "تسجيل الدخول", "Sign out": "تسجيل الخروج", "Username": "اسم المستخدم", "Password": "كلمة المرور", "Loading…": "جارٍ التحميل…", "Name": "الاسم", "Date": "التاريخ", "Due": "الاستحقاق", "Status": "الحالة", "Total": "الإجمالي", "Paid": "المدفوع", "VAT": "ضريبة القيمة المضافة", "VAT %": "الضريبة %", "Price": "السعر", "Qty": "الكمية", "Unit": "الوحدة", "Phone": "الهاتف", "Email": "البريد الإلكتروني", "Address": "العنوان", "Customer": "العميل", "Supplier": "المورد", "Item": "الصنف", "SKU": "الرمز", "Warehouse": "المستودع", "Amount": "المبلغ", "Memo": "البيان", "Role": "الدور", "Active": "نشط", "Time": "الوقت", "User": "المستخدم", "Action": "الإجراء", "Account": "الحساب", "Code": "الرمز", "Debit": "مدين", "Credit": "دائن", "No": "الرقم", "Value": "القيمة", "Avg cost": "متوسط التكلفة", "On hand": "المتوفر", "Save": "حفظ", "Cancel": "إلغاء", "Close": "إغلاق", "Print": "طباعة", "+ New": "+ جديد", "+ New item": "+ صنف جديد", "+ New PO": "+ أمر شراء جديد", "+ New order": "+ أمر جديد", "+ New user": "+ مستخدم جديد", "+ line": "+ سطر", "New employee": "موظف جديد", "+ New employee": "+ موظف جديد", "Submit": "إرسال", "Approve": "اعتماد", "Receive": "استلام", "Bill": "فوترة", "Pay": "دفع", "Confirm": "تأكيد", "Deliver": "تسليم", "Invoice": "إصدار فاتورة", "Return": "إرجاع", "Void": "إبطال", "Receive payment": "استلام دفعة", "Reverse": "عكس القيد", "Edit": "تعديل", "Payslips": "قسائم الرواتب", "Run payroll": "تشغيل الرواتب", "Pay salaries": "دفع الرواتب", "Revenue this month": "إيرادات هذا الشهر", "Receivables": "الذمم المدينة", "Payables": "الذمم الدائنة", "Stock value": "قيمة المخزون", "Cash and bank": "النقد والبنك", "POs awaiting approval": "أوامر شراء بانتظار الاعتماد", "Low stock": "مخزون منخفض", "(ETB)": "(بير)", "Trial balance": "ميزان المراجعة", "Income statement (all time)": "قائمة الدخل", "Receivables aging": "أعمار الذمم المدينة", "Payables aging": "أعمار الذمم الدائنة", "VAT (all time)": "ضريبة القيمة المضافة", "Basic salary": "الراتب الأساسي", "Gross": "الإجمالي", "PAYE": "ضريبة الدخل", "Net pay": "صافي الراتب", "Employee": "الموظف", "Month": "الشهر", "Position": "الوظيفة", "Credit limit": "حد الائتمان"};
+const DICT={am:AM,ar:AR};
+let LANG='en';try{LANG=localStorage.getItem('lang')||'en'}catch(e){}
+if(LANG==='ar'){document.documentElement.dir='rtl';document.documentElement.lang='ar'}else if(LANG==='am')document.documentElement.lang='am';
+function tr(root){if(!DICT[LANG]||!root)return;const D=DICT[LANG];const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
+ while(n=w.nextNode()){const t=n.nodeValue.trim();if(t&&D[t])n.nodeValue=n.nodeValue.replace(t,D[t])}}
+new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>tr(n.nodeType===1?n:n.parentNode)))).observe(document.documentElement,{childList:true,subtree:true});
+// Ethiopian calendar (Gregorian ISO date -> 'Tahsas 4, 2019 EC')
+const EM=['Meskerem','Tikimt','Hidar','Tahsas','Tir','Yekatit','Megabit','Miazia','Ginbot','Sene','Hamle','Nehase','Pagume'];
+function ecDate(iso){const [y,m,d]=String(iso||'').split('-').map(Number);if(!y)return '';const a=Math.floor((14-m)/12),yy=y+4800-a,mm=m+12*a-3;
+ const j=d+Math.floor((153*mm+2)/5)+365*yy+Math.floor(yy/4)-Math.floor(yy/100)+Math.floor(yy/400)-32045,r=(j-1723856)%1461,n=(r%365)+365*Math.floor(r/1460);
+ return `${EM[Math.floor(n/30)]} ${n%30+1}, ${4*Math.floor((j-1723856)/1461)+Math.floor(r/365)-Math.floor(r/1460)} EC`}
+const todayISO=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+async function api(m,u,b){
+  const r=await fetch(u,{method:m,credentials:'same-origin',headers:b?{'Content-Type':'application/json'}:{},body:b?JSON.stringify(b):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401&&u!=='/api/login'){ME=null;showLogin();throw new Error('Please log in');}
+  if(!r.ok)throw new Error(j.error||('Error '+r.status));return j;
+}
+const can=c=>ME&&(ME.permissions.includes('*')||ME.permissions.includes(c));
+function showLogin(msg){
+  $('#app').innerHTML=`<div id="login" class="card"><h2>ERP sign in</h2><label>Username</label><input id="u" autocomplete="username"><label>Password</label><input id="p" type="password" autocomplete="current-password"><div class="err" id="e">${esc(msg||'')}</div><button class="b" id="go">Sign in</button></div>`;
+  const go=async()=>{try{await api('POST','/api/login',{username:$('#u').value,password:$('#p').value});await boot();}catch(e){$('#e').textContent=e.message}};
+  $('#go').onclick=go;$('#p').onkeydown=e=>{if(e.key==='Enter')go()};
+}
+const SECTIONS=[['dash','Dashboard'],['po','Purchase orders'],['bills','Supplier bills'],['so','Sales orders'],['inv','Invoices'],['ret','Returns'],['stock','Stock'],['items','Items'],['cus','Customers'],['sup','Suppliers'],['wh','Warehouses'],['emp','Employees','payroll.write'],['pay','Payroll','payroll.write'],['jv','Journals'],['rep','Reports'],['users','Users','user.admin'],['set','Settings','user.admin'],['audit','Audit log']];
+async function boot(){
+  ME=await api('GET','/api/me').catch(()=>null);if(!ME)return showLogin();
+  SET=await api('GET','/api/settings').catch(()=>({}));document.title=(SET.company_name||'ERP')+' – ERP';
+  $('#app').innerHTML=`<header><b>ERP</b><select id="nav">${SECTIONS.filter(s=>!s[2]||can(s[2])).map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('')}</select><span class="sp"></span><span title="Ethiopian calendar">${esc(ecDate(todayISO()))}</span><select id="lang"><option value="en">English</option><option value="am">አማርኛ</option><option value="ar">العربية</option></select><span>${esc(ME.user)} (${esc(ME.role)})</span><button id="out">Sign out</button></header><main id="main"></main>`;
+  $('#lang').value=LANG;$('#lang').onchange=()=>{try{localStorage.setItem('lang',$('#lang').value)}catch(e){};location.reload()};
+  $('#nav').onchange=()=>go($('#nav').value);$('#out').onclick=async()=>{await api('POST','/api/logout',{});ME=null;showLogin()};
+  go('dash');
+}
+const money=v=>Number(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+function table(cols,rows,act){
+  return `<table><tr>${cols.map(c=>`<th class="${c.n?'n':''}">${esc(c.h)}</th>`).join('')}${act?'<th></th>':''}</tr>`+
+   rows.map((r,i)=>`<tr>${cols.map(c=>{let v=typeof c.f==='function'?c.f(r):r[c.k];return `<td class="${c.n?'n':''}">${c.m?money(v):esc(v)}</td>`}).join('')}${act?`<td>${act(r,i)}</td>`:''}</tr>`).join('')+'</table>';
+}
+function btn(label,id,cls){return `<button class="b ${cls||''}" data-a="${esc(id)}">${esc(label)}</button>`}
+function form(title,fields,onSubmit){
+  const d=document.createElement('dialog');
+  d.innerHTML=`<h2>${esc(title)}</h2><form method="dialog">${fields.map(f=>`<label>${esc(f.l)}</label>`+(f.o?`<select name="${f.n}">${f.o.map(o=>`<option value="${esc(o[0])}"${String(o[0])===String(f.v)?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`:f.lines?`<div id="lines"></div><button type="button" class="b g" id="addl">+ line</button>`:`<input name="${f.n}" type="${f.t||'text'}" step="any" value="${esc(f.v||'')}">`)).join('')}<div class="err"></div><div class="row"><button type="button" class="b g" id="cx">Cancel</button><button class="b" id="ok">Save</button></div></form>`;
+  document.body.appendChild(d);d.showModal();
+  const lf=fields.find(f=>f.lines);const addLine=()=>{const w=document.createElement('div');w.className='row';
+    w.innerHTML=`<select class="li">${lf.items.map(i=>`<option value="${i.id}">${esc(i.sku)} ${esc(i.name)}</option>`).join('')}</select><input class="lq" placeholder="Qty" type="number" step="any"><input class="lp" placeholder="${esc(lf.price)}" type="number" step="0.01">`;d.querySelector('#lines').appendChild(w)};
+  if(lf){addLine();d.querySelector('#addl').onclick=addLine}
+  d.querySelector('#cx').onclick=()=>{d.close();d.remove()};
+  d.querySelector('form').onsubmit=async e=>{e.preventDefault();const o={};
+    new FormData(e.target).forEach((v,k)=>o[k]=v);
+    if(lf)o.lines=[...d.querySelectorAll('#lines .row')].map(r=>({item_id:+r.querySelector('.li').value,qty:r.querySelector('.lq').value,[lf.pk]:r.querySelector('.lp').value||undefined})).filter(l=>l.qty);
+    try{await onSubmit(o);d.close();d.remove()}catch(x){d.querySelector('.err').textContent=x.message}};
+}
+function modal(title,html,printHtml){const d=document.createElement('dialog');d.style.maxWidth='900px';
+ d.innerHTML=`<h2>${esc(title)}</h2><div style="overflow-x:auto">${html}</div><div class="row" style="margin-top:10px">${printHtml?'<button class="b" id="pr">Print</button>':''}<button class="b g" id="cl">Close</button></div>`;
+ document.body.appendChild(d);d.showModal();d.querySelector('#cl').onclick=()=>{d.close();d.remove()};if(printHtml)d.querySelector('#pr').onclick=()=>printDoc(printHtml)}
+function printDoc(html){let p=$('#printarea');if(!p){p=document.createElement('div');p.id='printarea';document.body.appendChild(p)}p.innerHTML=html;window.print()}
+function companyHead(){const s=SET||{};return `<div><h1>${esc(s.company_name||'')}</h1>${s.company_tin?`<div>TIN: ${esc(s.company_tin)}</div>`:''}${s.company_address?`<div>${esc(s.company_address)}</div>`:''}${s.company_phone?`<div>${esc(s.company_phone)}</div>`:''}</div>`}
+function docHtml(o){return `<div class="pd">${companyHead()}<h2>${esc(o.title)}</h2><table class="meta"><tr><td><b>No:</b> ${esc(o.no)}</td><td><b>Date:</b> ${esc(o.date)} (${esc(ecDate(o.date))})</td></tr>${o.party?`<tr><td><b>${esc(o.partyLabel)}:</b> ${esc(o.party)}</td><td>${o.tin?`<b>TIN:</b> ${esc(o.tin)}`:''}</td></tr>`:''}${o.extra?`<tr><td colspan="2">${esc(o.extra)}</td></tr>`:''}</table>${table(o.cols,o.rows)}<table class="tot">${o.totals.map(t=>`<tr><td>${esc(t[0])}</td><td class="n">${money(t[1])}</td></tr>`).join('')}</table>${o.note?`<p class="note">${esc(o.note)}</p>`:''}<div class="sig"><span>Prepared by</span><span>Received / approved by</span></div></div>`}
+const LINECOLS=[{h:'SKU',k:'sku'},{h:'Item',k:'name'},{h:'Qty',k:'qty',n:1},{h:'Unit price',k:'unit_price',n:1,m:1},{h:'VAT %',k:'vat_rate',n:1},{h:'Amount',k:'amount',n:1,m:1}];
+async function printInvoice(id){const v=await api('GET','/api/invoices/'+id);
+ printDoc(docHtml({title:'Sales invoice',no:v.no,date:v.date,partyLabel:'Customer',party:v.customer,tin:v.customer_tin,extra:'Due date: '+v.due_date,cols:LINECOLS,rows:v.lines,
+  totals:[['Subtotal',v.subtotal],['VAT',v.vat],['Total',v.total],...(+v.credited?[['Credited',v.credited]]:[]),['Paid',v.paid]],note:'Internal copy. A fiscal receipt / e-invoice registered with ERCA may be required for VAT invoices.'}))}
+async function printPO(id){const v=await api('GET','/api/purchase-orders/'+id);
+ printDoc(docHtml({title:'Purchase order',no:v.no,date:v.date,partyLabel:'Supplier',party:v.supplier,cols:[{h:'SKU',k:'sku'},{h:'Item',k:'name'},{h:'Qty',k:'qty',n:1},{h:'Unit cost',k:'unit_cost',n:1,m:1},{h:'VAT %',k:'vat_rate',n:1}],rows:v.lines,totals:[['Total (incl. VAT)',v.total]]}))}
+async function printReturn(id){const v=await api('GET','/api/returns/'+id);const s=v.kind==='sales';
+ printDoc(docHtml({title:s?'Credit note':'Debit note',no:v.no,date:v.date,partyLabel:s?'Customer':'Supplier',party:v.party,tin:v.party_tin,extra:v.reason?'Reason: '+v.reason:'',cols:[{h:'SKU',k:'sku'},{h:'Item',k:'name'},{h:'Qty',k:'qty',n:1},{h:'Unit price',k:'unit_amount',n:1,m:1},{h:'VAT %',k:'vat_rate',n:1},{h:'Amount',k:'amount',n:1,m:1}],rows:v.lines,
+  totals:[['Subtotal',v.subtotal],['VAT',v.vat],['Total',v.total],...(+v.refund?[['Refunded in cash/bank',v.refund]]:[])]}))}
+function slipHtml(r,sl){return `<div class="pd slip">${companyHead()}<h2>Payslip – ${esc(r.period)}</h2><table class="meta"><tr><td><b>Employee:</b> ${esc(sl.name)}</td><td><b>TIN:</b> ${esc(sl.tin||'')}</td></tr><tr><td><b>Position:</b> ${esc(sl.position||'')}</td><td><b>Pay date:</b> ${esc(r.date)} (${esc(ecDate(r.date))})</td></tr></table>
+ <table><tr><th>Earnings</th><th class="n">ETB</th></tr><tr><td>Basic salary</td><td class="n">${money(sl.basic)}</td></tr><tr><td>Taxable allowances</td><td class="n">${money(sl.taxable_allow)}</td></tr><tr><td>Non-taxable allowances</td><td class="n">${money(sl.nontaxable_allow)}</td></tr><tr><td><b>Gross pay</b></td><td class="n"><b>${money(sl.gross)}</b></td></tr>
+ <tr><th>Deductions</th><th></th></tr><tr><td>Income tax (PAYE)</td><td class="n">${money(sl.paye)}</td></tr><tr><td>Employee pension (7%)</td><td class="n">${money(sl.emp_pension)}</td></tr><tr><td><b>Net pay</b></td><td class="n"><b>${money(sl.net)}</b></td></tr></table>
+ <p class="note">Employer pension contribution (11%): ${money(sl.er_pension)} ETB – paid by the employer, not deducted from your pay.</p><div class="sig"><span>Employer</span><span>Employee</span></div></div>`}
+async function returnDialog(kind,id){
+ const sales=kind==='sales';const [doc,wh]=await Promise.all([api('GET',(sales?'/api/invoices/':'/api/bills/')+id),api('GET','/api/warehouses')]);
+ const lines=doc.lines.map(l=>({...l,left:sales?Math.round((l.qty-l.returned_qty)*1000)/1000:l.qty})).filter(l=>l.left>0);
+ if(!lines.length)throw new Error('Nothing left to return on this document');
+ const f=[...lines.map(l=>({n:'q'+l.id,l:`${l.sku} ${l.name} – quantity to return (max ${l.left})`,t:'number'})),{n:'warehouse_id',l:sales?'Put goods back into warehouse':'Send goods out of warehouse',o:opts(wh)}];
+ if(sales)f.push({n:'restock',l:'Goods condition',o:[['1','Good – back in stock'],['0','Damaged – do not restock']]});
+ f.push({n:'refund',l:sales?'Refund customer now (ETB – only if they already paid)':'Money back from supplier now (ETB – only if you already paid)',t:'number',v:'0'},{n:'method',l:'Refund through',o:[['bank','Bank'],['cash','Cash']]},{n:'reason',l:'Reason'});
+ form(sales?'Credit note (customer return)':'Debit note (return to supplier)',f,async o=>{
+  const ls=lines.filter(l=>+o['q'+l.id]>0).map(l=>({line_id:l.id,qty:o['q'+l.id]}));
+  await api('POST',(sales?'/api/invoices/':'/api/bills/')+id+'/return',{lines:ls,warehouse_id:o.warehouse_id,restock:o.restock,refund:o.refund||'0',method:o.method,reason:o.reason});refresh()})}
+const opts=(a,k='id',l='name')=>a.map(x=>[x[k],x[l]]);
+function wire(root,handlers){root.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{try{await handlers[b.dataset.a.split(':')[0]](b.dataset.a.split(':')[1])}catch(e){alert(e.message)}})}
+async function go(name){
+  const m=$('#main');m.innerHTML='<div class="mu">Loading…</div>';
+  try{await VIEWS[name](m)}catch(e){m.innerHTML=`<div class="card err">${esc(e.message)}</div>`}
+}
+const refresh=()=>go($('#nav').value);
+const VIEWS={
+ async dash(m){
+  if(!can('report.read')){m.innerHTML='<div class="card">Welcome. Use the menu to open a section.</div>';return}
+  const d=await api('GET','/api/reports/dashboard');
+  m.innerHTML=`<div class="kpis">${[['Revenue this month',d.revenue_this_month],['Receivables',d.receivables],['Payables',d.payables],['Stock value',d.stock_value],['Cash and bank',d.cash_and_bank]].map(k=>`<div class="kpi"><small>${k[0]}</small> <small>(ETB)</small><div>${money(k[1])}</div></div>`).join('')}<div class="kpi"><small>POs awaiting approval</small><div>${d.pending_po_approvals}</div></div></div>
+  <div class="card"><h2>Low stock</h2>${d.low_stock.length?table([{h:'SKU',k:'sku'},{h:'Item',k:'name'},{h:'On hand',k:'qty_on_hand',n:1},{h:'Reorder at',k:'reorder_level',n:1}],d.low_stock):'<span class="mu">Nothing below reorder level.</span>'}</div>`;
+ },
+ async items(m){
+  const r=await api('GET','/api/items');
+  m.innerHTML=`<div class="card"><h2>Items</h2>${can('master.write')?btn('+ New item','new'):''}${table([{h:'SKU',k:'sku'},{h:'Name',k:'name'},{h:'Unit',k:'unit'},{h:'Price',k:'sale_price',n:1,m:1},{h:'VAT %',k:'vat_rate',n:1},{h:'On hand',k:'qty_on_hand',n:1},{h:'Value',k:'stock_value',n:1,m:1}],r)}</div>`;
+  wire(m,{new:()=>form('New item',[{n:'sku',l:'SKU'},{n:'name',l:'Name'},{n:'unit',l:'Unit',v:'pcs'},{n:'sale_price',l:'Sale price (ETB)',t:'number'},{n:'vat_rate',l:'VAT rate % (15, or 0 if zero-rated)',v:'15'},{n:'reorder_level',l:'Reorder level',v:'0'}],async o=>{await api('POST','/api/items',o);refresh()})});
+ },
+ async cus(m){return VIEWS._parties(m,'customer','Customers')},
+ async sup(m){return VIEWS._parties(m,'supplier','Suppliers')},
+ async _parties(m,kind,title){
+  const r=await api('GET','/api/parties?kind='+kind);
+  m.innerHTML=`<div class="card"><h2>${title}</h2>${can('master.write')?btn('+ New','new'):''}${table([{h:'Name',k:'name'},{h:'TIN',k:'tin'},{h:'Phone',k:'phone'},{h:'Email',k:'email'},...(kind==='customer'?[{h:'Credit limit',k:'credit_limit',n:1,m:1}]:[])],r)}</div>`;
+  wire(m,{new:()=>form('New '+kind,[{n:'name',l:'Name'},{n:'tin',l:'TIN (tax ID)'},{n:'phone',l:'Phone'},{n:'email',l:'Email'},{n:'address',l:'Address'},...(kind==='customer'?[{n:'credit_limit',l:'Credit limit (ETB, 0 = none)',t:'number',v:'0'}]:[])],async o=>{await api('POST','/api/parties',{...o,kind});refresh()})});
+ },
+ async wh(m){
+  const r=await api('GET','/api/warehouses');
+  m.innerHTML=`<div class="card"><h2>Warehouses</h2>${can('master.write')?btn('+ New','new'):''}${table([{h:'Name',k:'name'}],r)}</div>`;
+  wire(m,{new:()=>form('New warehouse',[{n:'name',l:'Name'}],async o=>{await api('POST','/api/warehouses',o);refresh()})});
+ },
+ async stock(m){
+  const s=await api('GET','/api/stock'),items=await api('GET','/api/items'),wh=await api('GET','/api/warehouses');
+  m.innerHTML=`<div class="card"><h2>Stock valuation</h2>${can('stock.write')?btn('Adjust / opening stock','adj'):''}${table([{h:'SKU',k:'sku'},{h:'Item',k:'name'},{h:'Qty',k:'qty_on_hand',n:1},{h:'Avg cost',k:'avg_cost',n:1,m:1},{h:'Value',k:'stock_value',n:1,m:1}],s.items)}</div><div class="card"><h2>By warehouse</h2>${table([{h:'SKU',k:'sku'},{h:'Item',k:'name'},{h:'Warehouse',k:'warehouse'},{h:'Qty',k:'qty',n:1}],s.by_warehouse)}</div>`;
+  wire(m,{adj:()=>form('Stock adjustment',[{n:'item_id',l:'Item',o:opts(items,'id','name')},{n:'warehouse_id',l:'Warehouse',o:opts(wh)},{n:'direction',l:'Direction',o:[['in','Stock in'],['out','Stock out']]},{n:'qty',l:'Quantity',t:'number'},{n:'unit_cost',l:'Unit cost (stock in)',t:'number'},{n:'reason',l:'Reason',o:[['opening','Opening stock'],['count','Stock count'],['damage','Damage / loss']]}],async o=>{await api('POST','/api/stock/adjust',o);refresh()})});
+ },
+ async po(m){
+  const r=await api('GET','/api/purchase-orders');
+  m.innerHTML=`<div class="card"><h2>Purchase orders</h2>${can('purchase.write')?btn('+ New PO','new'):''}${table([{h:'No',k:'no'},{h:'Date',k:'date'},{h:'Supplier',k:'supplier'},{h:'Status',k:'status'},{h:'Total',k:'total',n:1,m:1}],r,x=>{
+    const a=[];if(x.status==='draft')a.push(btn('Submit','submit:'+x.id));
+    if(x.status==='pending_approval'&&can('purchase.approve'))a.push(btn('Approve','approve:'+x.id));
+    if(['approved','partially_received'].includes(x.status)&&can('stock.write'))a.push(btn('Receive','recv:'+x.id));
+    if(['partially_received','received'].includes(x.status)&&can('finance.write'))a.push(btn('Bill','bill:'+x.id,'g'));
+    if(['draft','pending_approval'].includes(x.status))a.push(btn('Cancel','cancel:'+x.id,'g'));a.push(btn('Print','print:'+x.id,'g'));return a.join('')})}</div>`;
+  const act=(p,body)=>async id=>{await api('POST',`/api/purchase-orders/${id}/${p}`,body||{});refresh()};
+  wire(m,{print:printPO,submit:act('submit'),approve:act('approve'),cancel:act('cancel'),bill:act('bill'),
+   recv:async id=>{const wh=await api('GET','/api/warehouses');form('Receive goods',[{n:'warehouse_id',l:'Warehouse',o:opts(wh)}],async o=>{await api('POST',`/api/purchase-orders/${id}/receive`,o);refresh()})},
+   new:async()=>{const [s,it]=await Promise.all([api('GET','/api/parties?kind=supplier'),api('GET','/api/items')]);
+     form('New purchase order',[{n:'supplier_id',l:'Supplier',o:opts(s)},{lines:1,items:it,price:'Unit cost',pk:'unit_cost',l:'Lines'}],async o=>{await api('POST','/api/purchase-orders',o);refresh()})}});
+ },
+ async bills(m){
+  const r=await api('GET','/api/bills');
+  m.innerHTML=`<div class="card"><h2>Supplier bills</h2>${table([{h:'No',k:'no'},{h:'Date',k:'date'},{h:'Due',k:'due_date'},{h:'Supplier',k:'supplier'},{h:'Status',k:'status'},{h:'VAT',k:'vat',n:1,m:1},{h:'Total',k:'total',n:1,m:1},{h:'Paid',k:'paid',n:1,m:1}],r,x=>[!['paid','credited'].includes(x.status)&&can('finance.write')?btn('Pay','pay:'+x.id):'',x.status!=='credited'&&can('purchase.write')?btn('Return','ret:'+x.id,'g'):''].join(''))}</div>`;
+  wire(m,{ret:id=>returnDialog('purchase',id),pay:id=>form('Pay bill',[{n:'amount',l:'Amount (ETB)',t:'number'},{n:'method',l:'Method',o:[['bank','Bank'],['cash','Cash']]}],async o=>{await api('POST',`/api/bills/${id}/pay`,o);refresh()})});
+ },
+ async so(m){
+  const r=await api('GET','/api/sales-orders');
+  m.innerHTML=`<div class="card"><h2>Sales orders</h2>${can('sales.write')?btn('+ New order','new'):''}${table([{h:'No',k:'no'},{h:'Date',k:'date'},{h:'Customer',k:'customer'},{h:'Status',k:'status'},{h:'Total',k:'total',n:1,m:1}],r,x=>{
+    const a=[];if(x.status==='draft')a.push(btn('Confirm','confirm:'+x.id));
+    if(['confirmed','partially_delivered'].includes(x.status)&&can('stock.write'))a.push(btn('Deliver','deliver:'+x.id));
+    if(['partially_delivered','delivered'].includes(x.status)&&can('sales.write'))a.push(btn('Invoice','invoice:'+x.id,'g'));
+    if(['draft','confirmed'].includes(x.status))a.push(btn('Cancel','cancel:'+x.id,'g'));return a.join('')})}</div>`;
+  const act=p=>async id=>{await api('POST',`/api/sales-orders/${id}/${p}`,{});refresh()};
+  wire(m,{confirm:act('confirm'),cancel:act('cancel'),invoice:act('invoice'),
+   deliver:async id=>{const wh=await api('GET','/api/warehouses');form('Deliver goods',[{n:'warehouse_id',l:'From warehouse',o:opts(wh)}],async o=>{await api('POST',`/api/sales-orders/${id}/deliver`,o);refresh()})},
+   new:async()=>{const [c,it]=await Promise.all([api('GET','/api/parties?kind=customer'),api('GET','/api/items')]);
+     form('New sales order',[{n:'customer_id',l:'Customer',o:opts(c)},{lines:1,items:it,price:'Unit price (blank = list price)',pk:'unit_price',l:'Lines'}],async o=>{await api('POST','/api/sales-orders',o);refresh()})}});
+ },
+ async inv(m){
+  const r=await api('GET','/api/invoices');
+  m.innerHTML=`<div class="card"><h2>Sales invoices</h2>${table([{h:'No',k:'no'},{h:'Date',k:'date'},{h:'Due',k:'due_date'},{h:'Customer',k:'customer'},{h:'Status',k:'status'},{h:'VAT',k:'vat',n:1,m:1},{h:'Total',k:'total',n:1,m:1},{h:'Paid',k:'paid',n:1,m:1}],r,x=>[!['paid','credited'].includes(x.status)&&can('finance.write')?btn('Receive payment','pay:'+x.id):'',x.status!=='credited'&&can('sales.write')?btn('Return','ret:'+x.id,'g'):'',btn('Print','print:'+x.id,'g')].join(''))}</div>`;
+  wire(m,{print:printInvoice,ret:id=>returnDialog('sales',id),pay:id=>form('Receive payment',[{n:'amount',l:'Cash received (ETB)',t:'number'},{n:'wht',l:'Withholding tax deducted by customer (ETB)',t:'number',v:'0'},{n:'method',l:'Method',o:[['bank','Bank'],['cash','Cash']]}],async o=>{await api('POST',`/api/invoices/${id}/pay`,o);refresh()})});
+ },
+ async ret(m){
+  const r=await api('GET','/api/returns');
+  m.innerHTML=`<div class="card"><h2>Returns</h2><p class="mu">Start a return from an invoice (customer return = credit note) or a supplier bill (return to supplier = debit note).</p>${table([{h:'No',k:'no'},{h:'Date',k:'date'},{h:'Type',f:x=>x.kind==='sales'?'Credit note':'Debit note'},{h:'Party',k:'party'},{h:'Against',k:'doc_no'},{h:'Total',k:'total',n:1,m:1},{h:'Refund',k:'refund',n:1,m:1}],r,x=>btn('Print','print:'+x.id,'g'))}</div>`;
+  wire(m,{print:printReturn});
+ },
+ async emp(m){
+  const r=await api('GET','/api/employees');
+  const F=e=>[{n:'name',l:'Full name',v:e?.name},{n:'position',l:'Position',v:e?.position},{n:'tin',l:'TIN',v:e?.tin},{n:'basic',l:'Basic salary per month (ETB)',t:'number',v:e?.basic},{n:'taxable_allow',l:'Taxable allowances per month (ETB)',t:'number',v:e?.taxable_allow||'0'},{n:'nontaxable_allow',l:'Non-taxable allowances per month (ETB)',t:'number',v:e?.nontaxable_allow||'0'},{n:'pension',l:'Pension',o:[['1','Contributes (7% employee, 11% employer)'],['0','Exempt']],v:e?String(e.pension):'1'}];
+  m.innerHTML=`<div class="card"><h2>Employees</h2>${btn('+ New employee','new')}${table([{h:'Name',k:'name'},{h:'Position',k:'position'},{h:'TIN',k:'tin'},{h:'Basic salary',k:'basic',n:1,m:1},{h:'Taxable allow.',k:'taxable_allow',n:1,m:1},{h:'Non-taxable allow.',k:'nontaxable_allow',n:1,m:1}],r,x=>btn('Edit','edit:'+x.id,'g')+btn('Remove','rm:'+x.id,'g'))}</div>`;
+  wire(m,{new:()=>form('New employee',F(),async o=>{await api('POST','/api/employees',o);refresh()}),
+   edit:id=>{const e=r.find(x=>x.id==id);form('Edit employee',F(e),async o=>{await api('PUT','/api/employees/'+id,o);refresh()})},
+   rm:async id=>{if(confirm('Remove this employee from future payroll runs? Past payslips stay.')){await api('PUT','/api/employees/'+id,{active:0});refresh()}}});
+ },
+ async pay(m){
+  const [runs,li]=await Promise.all([api('GET','/api/payroll'),api('GET','/api/payroll/liabilities')]);
+  m.innerHTML=`<div class="kpis">${[['PAYE owed',li.paye_owed],['Pension owed',li.pension_owed],['Salaries owed',li.salaries_owed]].map(k=>`<div class="kpi"><small>${k[0]}</small> <small>(ETB)</small><div>${money(k[1])}</div></div>`).join('')}</div>
+  <div class="card"><h2>Payroll</h2>${btn('Run payroll','run')}${btn('Remit PAYE','rpaye','g')}${btn('Remit pension','rpen','g')}${table([{h:'No',k:'no'},{h:'Month',k:'period'},{h:'Status',k:'status'},{h:'Gross',k:'gross',n:1,m:1},{h:'PAYE',k:'paye',n:1,m:1},{h:'Net pay',k:'net',n:1,m:1}],runs,x=>btn('Payslips','slips:'+x.id,'g')+(x.status==='posted'?btn('Pay salaries','paysal:'+x.id)+btn('Void','void:'+x.id,'g'):''))}</div>
+  <p class="mu">PAYE uses the monthly brackets (0% to 2,000 up to 35% above 14,000). Pension: 7% employee + 11% employer on basic salary. Have your accountant confirm the rates before relying on them.</p>`;
+  const remit=(kind,label)=>()=>form('Remit '+label,[{n:'amount',l:'Amount (ETB)',t:'number'},{n:'method',l:'Pay from',o:[['bank','Bank'],['cash','Cash']]}],async o=>{await api('POST','/api/payroll/remit',{...o,kind});refresh()});
+  wire(m,{run:()=>form('Run payroll',[{n:'period',l:'Month (YYYY-MM)',v:todayISO().slice(0,7)},{n:'date',l:'Pay date',t:'date',v:todayISO()}],async o=>{await api('POST','/api/payroll',o);refresh()}),
+   rpaye:remit('paye','PAYE'),rpen:remit('pension','pension'),
+   paysal:id=>form('Pay salaries',[{n:'method',l:'Pay from',o:[['bank','Bank'],['cash','Cash']]}],async o=>{await api('POST',`/api/payroll/${id}/pay`,o);refresh()}),
+   void:async id=>{if(confirm('Void this payroll run? Its journal will be reversed.')){await api('POST',`/api/payroll/${id}/void`,{});refresh()}},
+   slips:async id=>{const r=await api('GET','/api/payroll/'+id);
+     modal('Payslips – '+r.period,table([{h:'Employee',k:'name'},{h:'Gross',k:'gross',n:1,m:1},{h:'PAYE',k:'paye',n:1,m:1},{h:'Pension 7%',k:'emp_pension',n:1,m:1},{h:'Net pay',k:'net',n:1,m:1}],r.slips),r.slips.map(s=>slipHtml(r,s)).join(''))}});
+ },
+ async set(m){
+  const s=await api('GET','/api/settings');
+  m.innerHTML=`<div class="card"><h2>Settings</h2>${btn('Company details','co')}${btn('Tax and approvals','tax','g')}<p class="mu">Company: ${esc(s.company_name)} · TIN: ${esc(s.company_tin||'–')} · VAT registered: ${s.vat_registered==='1'?'yes':'no'} · PO approval above ${money(Number(s.po_approval_limit)/100)} ETB</p></div>`;
+  const save=async o=>{await api('PUT','/api/settings',o);SET=await api('GET','/api/settings');document.title=(SET.company_name||'ERP')+' – ERP';refresh()};
+  wire(m,{co:()=>form('Company details',[{n:'company_name',l:'Company name',v:s.company_name},{n:'company_tin',l:'TIN',v:s.company_tin},{n:'company_address',l:'Address',v:s.company_address},{n:'company_phone',l:'Phone',v:s.company_phone}],save),
+   tax:()=>form('Tax and approvals',[{n:'vat_registered',l:'VAT registered',o:[['1','Yes (charge 15% VAT)'],['0','No']],v:s.vat_registered},{n:'po_approval_limit',l:'Purchase orders above this amount need approval (ETB)',t:'number',v:Number(s.po_approval_limit)/100},{n:'allow_self_approval',l:'Allow approving your own PO',o:[['0','No (recommended)'],['1','Yes']],v:s.allow_self_approval}],save)});
+ },
+ async jv(m){
+  const r=await api('GET','/api/journals');
+  m.innerHTML=`<div class="card"><h2>Journals</h2>${can('finance.write')?btn('+ Manual journal','new'):''}${table([{h:'No',k:'no'},{h:'Date',k:'date'},{h:'Memo',k:'memo'},{h:'Lines',f:x=>x.lines.map(l=>`${l.code} Dr ${l.debit} Cr ${l.credit}`).join(' | ')}],r,x=>!x.ref_type&&!x.reversal_of&&can('finance.write')?btn('Reverse','rev:'+x.id,'g'):'')}</div>`;
+  wire(m,{rev:async id=>{await api('POST',`/api/journals/${id}/reverse`,{});refresh()},
+   new:async()=>{const a=await api('GET','/api/accounts');form('Manual journal (2 lines)',[{n:'memo',l:'Memo'},{n:'a1',l:'Debit account',o:opts(a,'id','name')},{n:'a2',l:'Credit account',o:opts(a,'id','name')},{n:'amt',l:'Amount (ETB)',t:'number'}],async o=>{await api('POST','/api/journals',{memo:o.memo,lines:[{account_id:+o.a1,debit:o.amt},{account_id:+o.a2,credit:o.amt}]});refresh()})}});
+ },
+ async rep(m){
+  const [tb,is,ar,ap,vat]=await Promise.all(['trial-balance','income-statement?start=2000-01-01','ar-aging','ap-aging','vat?start=2000-01-01'].map(x=>api('GET','/api/reports/'+x)));
+  m.innerHTML=`<div class="card"><h2>Income statement (all time)</h2>${table([{h:'Account',k:'name'},{h:'Amount',k:'amt',n:1,m:1}],[...is.income,...is.expenses])}<p><b>Net profit: ${money(is.net_profit)}</b></p></div>
+  <div class="card"><h2>VAT (all time)</h2><p>Output VAT ${money(vat.output_vat)} − Input VAT ${money(vat.input_vat)} = <b>${money(vat.net_vat_payable)}</b> (negative = refundable)</p></div>
+  <div class="card"><h2>Receivables aging</h2>${table([{h:'Current',k:'current',n:1,m:1},{h:'1-30',k:'1-30',n:1,m:1},{h:'31-60',k:'31-60',n:1,m:1},{h:'61-90',k:'61-90',n:1,m:1},{h:'90+',k:'90+',n:1,m:1}],[ar.buckets])}</div>
+  <div class="card"><h2>Payables aging</h2>${table([{h:'Current',k:'current',n:1,m:1},{h:'1-30',k:'1-30',n:1,m:1},{h:'31-60',k:'31-60',n:1,m:1},{h:'61-90',k:'61-90',n:1,m:1},{h:'90+',k:'90+',n:1,m:1}],[ap.buckets])}</div>
+  <div class="card"><h2>Trial balance</h2>${table([{h:'Code',k:'code'},{h:'Account',k:'name'},{h:'Debit',k:'debit',n:1,m:1},{h:'Credit',k:'credit',n:1,m:1}],tb.rows.filter(r=>+r.debit||+r.credit))}<p><b>Total: ${money(tb.total_debit)} / ${money(tb.total_credit)}</b></p></div>`;
+ },
+ async users(m){
+  const r=await api('GET','/api/users');
+  m.innerHTML=`<div class="card"><h2>Users</h2>${btn('+ New user','new')}${table([{h:'Username',k:'username'},{h:'Role',k:'role'},{h:'Active',f:x=>x.active?'yes':'no'}],r)}</div>`;
+  wire(m,{new:()=>form('New user',[{n:'username',l:'Username'},{n:'password',l:'Password (10+ characters)',t:'password'},{n:'role',l:'Role',o:['admin','manager','accountant','purchasing','sales','warehouse','auditor'].map(x=>[x,x])}],async o=>{await api('POST','/api/users',o);refresh()})});
+ },
+ async audit(m){
+  const r=await api('GET','/api/audit');
+  m.innerHTML=`<div class="card"><h2>Audit log</h2>${table([{h:'Time',k:'ts'},{h:'User',k:'username'},{h:'Action',k:'action'}],r)}</div>`;
+ }
+};
+boot();
+</script></body></html>
